@@ -1,6 +1,7 @@
 import type { CookieOptions } from "express";
 import type { CookieLabelNames } from "./types/common.types";
 import type { ServerOptions } from "socket.io";
+import { SignOptions } from "jsonwebtoken";
 
 // Port
 const PORT = Number(process.env.PORT) || 8000;
@@ -52,22 +53,22 @@ const authTokenMode = {
     user: {
         access: {
             secret: String(process.env.ACCESS_TOKEN_SECRET),
-            expiry: String(process.env.ACCESS_TOKEN_EXPIRY)
+            expiry: process.env.ACCESS_TOKEN_EXPIRY as SignOptions["expiresIn"]
         },
         refresh: {
             secret: String(process.env.REFRESH_TOKEN_SECRET),
-            expiry: String(process.env.REFRESH_TOKEN_EXPIRY)
+            expiry: process.env.REFRESH_TOKEN_EXPIRY as SignOptions["expiresIn"]
         }
     },
 
     admin: {
         access: {
             secret: String(process.env.ADMIN_ACCESS_TOKEN_SECRET),
-            expiry: String(process.env.ADMIN_ACCESS_TOKEN_EXPIRY)
+            expiry: process.env.ADMIN_ACCESS_TOKEN_EXPIRY as SignOptions["expiresIn"]
         },
         refresh: {
             secret: String(process.env.ADMIN_REFRESH_TOKEN_SECRET),
-            expiry: String(process.env.ADMIN_REFRESH_TOKEN_EXPIRY)
+            expiry: process.env.ADMIN_REFRESH_TOKEN_EXPIRY as SignOptions["expiresIn"]
         }
     }
 };
