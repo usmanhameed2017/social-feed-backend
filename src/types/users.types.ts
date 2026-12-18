@@ -8,4 +8,4 @@ type UserTokenPayload = {
 
 type UserJwtPayload = JwtPayload & UserTokenPayload;
 
-export type { UserJwtPayload };
+export type { UserTokenPayload, UserJwtPayload };
