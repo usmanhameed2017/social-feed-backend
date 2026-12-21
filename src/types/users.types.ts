@@ -6,6 +6,7 @@ type UserTokenPayload = {
     role: string;
 };
 
+// Combine token claims with JWT payload type
 type UserJwtPayload = JwtPayload & UserTokenPayload;
 
 export type { UserTokenPayload, UserJwtPayload };
