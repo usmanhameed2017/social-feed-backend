@@ -25,7 +25,7 @@ const generateAuthToken = <T extends keyof TokenPayloadMap>(payload: TokenPayloa
     }
 };
 
-// Get auth token
+// Get auth token from cookies
 const getAuthTokenFromCookies = (request: Request, cookieName: CookieName): string => {
     try
     {
@@ -36,7 +36,7 @@ const getAuthTokenFromCookies = (request: Request, cookieName: CookieName): stri
     }
     catch(error)
     {
-        console.log("Failed to extract auth token from cookies", error);
+        console.log(`Failed to extract ${cookieLabelNames[cookieName]} from cookies`, error);
         throw error;
     }
 };
