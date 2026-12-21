@@ -9,6 +9,7 @@ import http from "http";
 import { Server } from "socket.io";
 import { socketAuthentication, socketInterceptor } from "./middlewares/socket.middleware";
 import connectSocket from "./utils/connectSocket";
+import { authInit } from "./middlewares/auth.middleware";
 
 // Initialize express app
 async function startApp()
@@ -23,6 +24,7 @@ async function startApp()
     app.use(express.json({ limit: "50kb" }));
     app.use(cookieParser(process.env.COOKIE_PARSER_SECRET));
     app.use("/public", express.static(path.resolve("public")));
+    app.use(authInit);
 
     // Create http server
     const server = http.createServer(app);
