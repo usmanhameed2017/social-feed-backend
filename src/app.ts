@@ -10,6 +10,7 @@ import { Server } from "socket.io";
 import { socketAuthentication, socketInterceptor } from "./middlewares/socket.middleware";
 import connectSocket from "./utils/connectSocket";
 import { authInit } from "./middlewares/auth.middleware";
+import { registerUserRoutes } from "./routes";
 
 // Initialize express app
 async function startApp()
@@ -41,6 +42,9 @@ async function startApp()
 
     // Socket connection
     connectSocket(io);
+
+    // Register user routes
+    registerUserRoutes(app);
 
     // Global error handling middleware
     app.use(errorHandler);
