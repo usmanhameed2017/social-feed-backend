@@ -28,7 +28,7 @@ const uploadToCloudinary = async (imageBuffer: Buffer) => {
         uploadStream.end(imageBuffer);
     });
     if(!uploadResult) throw new Error("Failed to upload file to cloudinary");
-    return uploadResult.p;
+    return uploadResult;
 };
 
 export { uploadToCloudinary };
