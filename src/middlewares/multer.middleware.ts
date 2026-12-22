@@ -1,4 +1,4 @@
-import multer, { Multer } from "multer";
+import multer, { type Multer } from "multer";
 import ApiError from "../utils/ApiError";
 
 // Allowed mime types
