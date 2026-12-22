@@ -1,5 +1,4 @@
 import type { JwtPayload } from "jsonwebtoken";
-import type { ObjectId } from "mongoose";
 
 // User interface
 interface UserInterface {
