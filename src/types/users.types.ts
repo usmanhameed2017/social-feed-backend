@@ -3,7 +3,6 @@ import type { ObjectId } from "mongoose";
 
 // User interface
 interface UserInterface {
-    readonly _id: ObjectId;
     fullName: string;
     age: number;
     email: string;
