@@ -15,7 +15,7 @@ cloudinary.config(cloudinaryConfigOptions);
 const uploadToCloudinary = async (imageBuffer: Buffer) => {   
     // Parameters for upload options
     const paramters: UploadApiOptions = {
-        folder: "nano_banana_generations", 
+        folder: "social-feed/posts", 
         resource_type: "image"
     };
 
@@ -28,7 +28,7 @@ const uploadToCloudinary = async (imageBuffer: Buffer) => {
         uploadStream.end(imageBuffer);
     });
     if(!uploadResult) throw new Error("Failed to upload file to cloudinary");
-    return uploadResult;
+    return uploadResult.p;
 };
 
 export { uploadToCloudinary };
