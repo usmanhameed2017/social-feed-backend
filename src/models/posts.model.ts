@@ -13,7 +13,7 @@ const postSchema = new Schema<PostInterface>({
         publicId: { type: String, trim: true },
         url: { type: String, trim: true }
     }],
-    files: [{ 
+    documents: [{ 
         publicId: { type: String, trim: true },
         url: { type: String, trim: true }
     }],
