@@ -1,10 +1,11 @@
+import { isValidObjectId } from "mongoose";
 import Post from "../models/posts.model";
 import type { MediaFile } from "../types/common.types";
 import ApiError from "../utils/ApiError";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
 import { uploadToCloudinary } from "../utils/cloudinary";
-import toObjectId from "../utils/createObjectId";
+import { toObjectId } from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
 
@@ -104,4 +105,67 @@ const fetchPosts = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, posts, "Posts have been fetched"));
 });
 
-export { createPost, fetchPosts };
+// View post
+const viewPost = asyncHandler(async (request, response) => {
+    const userId = request.auth.user?._id!;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Fetch
+    const post = await Post.aggregate([
+        // Match
+        { $match: { _id: toObjectId(postId as string) } },
+
+        // Lookup user
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "author",
+                pipeline: [{ $project: { fullName: 1 } }]
+            }
+        },
+        { $unwind: { path: "$author", preserveNullAndEmptyArrays: true } },
+
+        // Lookup likes
+        {
+            $lookup: { 
+                from: "likes", 
+                localField: "_id", 
+                foreignField: "postId", 
+                as: "likes"
+            }
+        },
+
+        // Add fields
+        {
+            $addFields: {
+                hasLiked: { $in: [toObjectId(userId), "$likes.userId"] },
+                likes: { $size: "$likes" }
+            }
+        },
+
+        // Sort
+        { $sort: { createdAt: -1 } },
+
+        // Projection
+        {
+            $project: {
+                author: 1,
+                text: 1,
+                images: 1,
+                documents: 1,
+                hasLiked: 1,
+                likes: 1
+            }
+        }
+    ]);
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, post, "Post has been fetched"));    
+});
+
+export { createPost, fetchPosts, viewPost };
