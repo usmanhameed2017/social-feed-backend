@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { authentication } from "../middlewares/auth.middleware";
 import upload from "../middlewares/multer.middleware";
-import { createPost } from "../controllers/posts.controller";
+import { createPost, fetchPosts } from "../controllers/posts.controller";
 
 // Router instance
 const postRouter = Router();
@@ -9,7 +9,9 @@ const postRouter = Router();
 // Add middleware
 postRouter.use(authentication);
 
-// Create post
-postRouter.route("/").post(upload.fields([{ name: "images", maxCount: 3 }, { name: "documents", maxCount: 3 }]), createPost);
+// Create post / Fetch posts
+postRouter.route("/")
+.post(upload.fields([{ name: "images", maxCount: 3 }, { name: "documents", maxCount: 3 }]), createPost)
+.get(fetchPosts);
 
 export default postRouter;
