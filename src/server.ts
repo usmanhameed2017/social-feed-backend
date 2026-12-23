@@ -37,7 +37,7 @@ import initializeWorkers from "./workers";
             await initializeWorkers();
 
             // Start app
-            await startApp();
+            startApp();
         }
     }
     catch(error)

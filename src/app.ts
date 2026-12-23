@@ -13,7 +13,7 @@ import { authInit } from "./middlewares/auth.middleware";
 import { registerUserRoutes } from "./routes";
 
 // Initialize express app
-async function startApp()
+function startApp()
 {
     // Express app instance
     const app = express();
