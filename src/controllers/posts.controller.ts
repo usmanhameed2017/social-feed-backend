@@ -4,6 +4,7 @@ import ApiError from "../utils/ApiError";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import toObjectId from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
 
@@ -43,4 +44,64 @@ const createPost = asyncHandler(async (request, response) => {
     return response.status(201).json(new ApiResponse(201, posts, "Post has been created"));
 });
 
-export { createPost };
+// Fetch posts
+const fetchPosts = asyncHandler(async (request, response) => {
+    const userId = request.auth.user?._id!;
+    const { page = 1, limit = 10 } = request.query;
+
+    // Fetch
+    const posts = await Post.aggregatePaginate([
+        // Match
+        { $match: { status: "approved" } },
+
+        // Lookup user
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "author",
+                pipeline: [{ $project: { fullName: 1 } }]
+            }
+        },
+        { $unwind: { path: "$author", preserveNullAndEmptyArrays: true } },
+
+        // Lookup likes
+        {
+            $lookup: { 
+                from: "likes", 
+                localField: "_id", 
+                foreignField: "postId", 
+                as: "likes"
+            }
+        },
+
+        // Add fields
+        {
+            $addFields: {
+                hasLiked: { $in: [toObjectId(userId), "$likes.userId"] },
+                likes: { $size: "$likes" }
+            }
+        },
+
+        // Sort
+        { $sort: { createdAt: -1 } },
+
+        // Projection
+        {
+            $project: {
+                author: 1,
+                text: 1,
+                images: 1,
+                documents: 1,
+                hasLiked: 1,
+                likes: 1
+            }
+        }
+    ], { page: Number(page), limit: Number(limit) });
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, posts, "Posts have been fetched"));
+});
+
+export { createPost, fetchPosts };
