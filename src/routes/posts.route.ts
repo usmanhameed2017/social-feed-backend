@@ -10,6 +10,6 @@ const postRouter = Router();
 postRouter.use(authentication);
 
 // Create post
-postRouter.route("/").post(upload.fields([{ name: "images", maxCount: 3 }, { name: "files", maxCount: 3 }]), createPost);
+postRouter.route("/").post(upload.fields([{ name: "images", maxCount: 3 }, { name: "documents", maxCount: 3 }]), createPost);
 
 export default postRouter;
