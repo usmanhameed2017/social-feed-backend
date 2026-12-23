@@ -116,7 +116,7 @@ const viewPost = asyncHandler(async (request, response) => {
     // Fetch
     const post = await Post.aggregate([
         // Match
-        { $match: { _id: toObjectId(postId as string) } },
+        { $match: { _id: toObjectId(String(postId)) } },
 
         // Lookup user
         {
