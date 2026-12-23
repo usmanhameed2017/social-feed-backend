@@ -168,4 +168,28 @@ const viewPost = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, post, "Post has been fetched"));    
 });
 
-export { createPost, fetchPosts, viewPost };
+// Update post
+const updatePost = asyncHandler(async (request, response) => {
+    const userId = request.auth.user?._id!;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Sanitize payload
+    const { text } = validatePayload(createPostValidator, request.body);
+
+    // Find & validate post
+    const post = await Post.findById(postId).select("userId text");
+    if(!post) throw new ApiError(404, "Post not found");
+    if(String(post.userId) !== String(userId)) throw new ApiError(403, "You're not authorized to update this post");
+
+    // Save
+    post.text = text;
+    await post.save();
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { _id: postId, text, updatedAt: new Date() }, "Post has been updated"));
+});
+
+export { createPost, fetchPosts, viewPost, updatePost };
