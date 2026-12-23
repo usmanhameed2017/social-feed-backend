@@ -16,7 +16,7 @@ import otpEmailQueue from "../queues/otpEmail.queue";
 // Signup
 const signup = asyncHandler(async (request, response, next) => {
     // Sanitize payload
-    const { fullName, email, password } = validatePayload(userSignupValidator, request.body);
+    const { fullName, age, email, password } = validatePayload(userSignupValidator, request.body);
 
     // Find user
     let user = await User.findOne({ email }).select("fullName status").lean();
@@ -31,7 +31,7 @@ const signup = asyncHandler(async (request, response, next) => {
     }
 
     // Create user
-    user = await User.create({ fullName, email, password });
+    user = await User.create({ fullName, age, email, password });
     if(!user) throw new ApiError(500, "Failed to register your account");
 
     // Pass
