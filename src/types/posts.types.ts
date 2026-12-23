@@ -1,8 +1,8 @@
-import type { ObjectId } from "mongoose";
+import type { Types } from "mongoose";
 
 // Post interface
 interface PostInterface {
-    readonly userId: ObjectId;
+    userId: Types.ObjectId;
     text: string;
     images: [{ publicId: string; url: string; }];
     documents: [{ publicId: string; url: string; }];
