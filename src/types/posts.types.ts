@@ -5,7 +5,7 @@ interface PostInterface {
     readonly userId: ObjectId;
     text: string;
     images: [{ publicId: string; url: string; }];
-    files: [{ publicId: string; url: string; }];
+    documents: [{ publicId: string; url: string; }];
     status: "pending" | "approved" | "rejected";
 };
 
