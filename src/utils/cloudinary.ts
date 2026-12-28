@@ -31,4 +31,27 @@ const uploadToCloudinary = async (imageBuffer: Buffer) => {
     return uploadResult;
 };
 
-export { uploadToCloudinary };
+// Delete from cloudinary
+const deleteFromCloudinary = async (publicId: string, resource_type: "image" | "raw" | "video") => {
+    // Delete promise
+    const deleteResult = await cloudinary.uploader.destroy(publicId, { resource_type });
+
+    // Validate
+    if(deleteResult.result !== "ok") throw new Error("Failed to delete file from cloudinary");
+    return deleteResult;
+};
+
+// Delete multiple files from cloudinary
+const deleteMultipleFromCloudinary = async (publicIds: string[], resource_type: "image" | "raw" | "video") => {
+    // Delete files
+    const deleteResult = await cloudinary.api.delete_resources(publicIds, { resource_type });
+
+    // Validate
+    if(deleteResult.partial || Object.values(deleteResult.deleted).some(result => result !== "deleted")) 
+    {
+        throw new Error("Failed to delete some files from cloudinary");
+    }
+    return deleteResult;
+};
+
+export { uploadToCloudinary, deleteFromCloudinary, deleteMultipleFromCloudinary };
