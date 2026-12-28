@@ -93,6 +93,7 @@ const fetchPosts = asyncHandler(async (request, response) => {
             $project: {
                 author: 1,
                 text: 1,
+                isEdited: 1,
                 images: 1,
                 documents: 1,
                 hasLiked: 1,
@@ -156,6 +157,7 @@ const viewPost = asyncHandler(async (request, response) => {
             $project: {
                 author: 1,
                 text: 1,
+                isEdited: 1,
                 images: 1,
                 documents: 1,
                 hasLiked: 1,
