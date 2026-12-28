@@ -4,14 +4,14 @@ import type { MediaFile } from "../types/common.types";
 import ApiError from "../utils/ApiError";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
-import { uploadToCloudinary } from "../utils/cloudinary";
+import { deleteMultipleFromCloudinary, uploadToCloudinary } from "../utils/cloudinary";
 import { toObjectId } from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
 
 // Create post
 const createPost = asyncHandler(async (request, response) => {
-    const userId = request.auth.user?._id!;
+    const { _id: userId } = request.auth.user!;
     let images: MediaFile[] = [];
     let documents: MediaFile[] = [];
 
@@ -47,7 +47,7 @@ const createPost = asyncHandler(async (request, response) => {
 
 // Fetch posts
 const fetchPosts = asyncHandler(async (request, response) => {
-    const userId = request.auth.user?._id!;
+    const { _id: userId } = request.auth.user!;
     const { page = 1, limit = 10 } = request.query;
 
     // Fetch
@@ -108,7 +108,7 @@ const fetchPosts = asyncHandler(async (request, response) => {
 
 // View post
 const viewPost = asyncHandler(async (request, response) => {
-    const userId = request.auth.user?._id!;
+    const { _id: userId } = request.auth.user!;
 
     // Sanitize ID
     const { postId } = request.params;
@@ -172,7 +172,7 @@ const viewPost = asyncHandler(async (request, response) => {
 
 // Update post
 const updatePost = asyncHandler(async (request, response) => {
-    const userId = request.auth.user?._id!;
+    const { _id: userId } = request.auth.user!;
 
     // Sanitize ID
     const { postId } = request.params;
@@ -195,4 +195,28 @@ const updatePost = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, { _id: postId, text, updatedAt: new Date() }, "Post has been updated"));
 });
 
-export { createPost, fetchPosts, viewPost, updatePost };
+// Delete post
+const deletePost = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Find & validate post
+    const post = await Post.findById(postId).select("userId text images documents");
+    if(!post) throw new ApiError(404, "Post not found");
+    if(String(post.userId) !== String(userId)) throw new ApiError(403, "You're not authorized to delete this post");
+
+    // Get public IDs
+    const publicIds = [...post.images.map(image => image.publicId), ...post.documents.map(document => document.publicId)];
+    await deleteMultipleFromCloudinary(publicIds, "image");
+
+    // Delete
+    await post.deleteOne();
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { _id: postId, text: post.text }, "Post has been deleted"));
+});
+
+export { createPost, fetchPosts, viewPost, updatePost, deletePost };
