@@ -44,14 +44,13 @@ const deleteFromCloudinary = async (publicId: string, resource_type: "image" | "
 // Delete multiple files from cloudinary
 const deleteMultipleFromCloudinary = async (publicIds: string[], resource_type: "image" | "raw" | "video") => {
     // Delete files
-    const deleteResult = await cloudinary.api.delete_resources(publicIds, { resource_type });
-
-    // Validate
-    if(deleteResult.partial || Object.values(deleteResult.deleted).some(result => result !== "deleted")) 
+    if(publicIds.length)
     {
-        throw new Error("Failed to delete some files from cloudinary");
+        const deleteResult = await cloudinary.api.delete_resources(publicIds, { resource_type });
+        if(deleteResult.partial) throw new Error("Failed to delete some files from cloudinary");
+        return deleteResult;
     }
-    return deleteResult;
+    return;
 };
 
 export { uploadToCloudinary, deleteFromCloudinary, deleteMultipleFromCloudinary };
