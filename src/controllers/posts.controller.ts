@@ -186,6 +186,7 @@ const updatePost = asyncHandler(async (request, response) => {
 
     // Save
     post.text = text;
+    post.isEdited = true;
     await post.save();
 
     // Response
