@@ -18,6 +18,9 @@ const postSchema = new Schema<PostInterface>({
         url: { type: String, trim: true }
     }],
 
+    // Edited flag
+    isEdited: { type: Boolean, default: false },
+
     // Status
     status: { type: String, trim: true, enum: ["pending", "approved", "rejected"], default: "pending" }
 }, { timestamps: true });
