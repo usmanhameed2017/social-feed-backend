@@ -41,13 +41,24 @@ const errorHandler: ErrorRequestHandler = (error: unknown, request: Request, res
         });         
     }
 
-    // Fallback response for unexpected errors
+    // Native Error
+    if(error instanceof Error)
+    {
+        return response.status(500).json({
+            statusCode: 500,
+            message: isLocal ? error.message : "Something went wrong! Please try again later.",
+            data: null,
+            success: false,
+            ...(isLocal && { stack: error.stack || "No stack trace found" })
+        });
+    }
+
+    // Fallback response for unexpected errors - (Third-party libraries)
     return response.status(500).json({ 
         statusCode: 500, 
-        message: error instanceof Error ? error.message : "Something went wrong!", 
-        data: null, 
-        success: false, 
-        ...(isLocal && { stack: error instanceof Error && error.stack || "No stack trace found" })
+        message: "Unexpected error occur! Please try again later", 
+        data: null,
+        success: false
     });
 };
 
