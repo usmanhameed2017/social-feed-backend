@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { authentication } from "../middlewares/auth.middleware";
 import upload from "../middlewares/multer.middleware";
-import { createPost, fetchPosts, viewPost, updatePost, deletePost } from "../controllers/posts.controller";
+import { createPost, fetchPosts, viewPost, updatePost, deletePost, 
+deleteImage, deleteDocument } from "../controllers/posts.controller";
 
 // Router instance
 const postRouter = Router();
@@ -19,5 +20,11 @@ postRouter.route("/:postId")
 .get(viewPost)
 .patch(updatePost)
 .delete(deletePost);
+
+// Delete image
+postRouter.route("/:postId/image/:imageId").delete(deleteImage);
+
+// Delete document
+postRouter.route("/:postId/document/:documentId").delete(deleteDocument);
 
 export default postRouter;

@@ -4,7 +4,7 @@ import type { MediaFile } from "../types/common.types";
 import ApiError from "../utils/ApiError";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
-import { deleteMultipleFromCloudinary, uploadToCloudinary } from "../utils/cloudinary";
+import { uploadToCloudinary, deleteFromCloudinary, deleteMultipleFromCloudinary } from "../utils/cloudinary";
 import { toObjectId } from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
@@ -219,4 +219,62 @@ const deletePost = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, { _id: postId, text: post.text }, "Post has been deleted"));
 });
 
-export { createPost, fetchPosts, viewPost, updatePost, deletePost };
+// Delete image
+const deleteImage = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize IDs
+    const { postId, imageId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+    if(!isValidObjectId(imageId)) throw new ApiError(400, "Invalid Image ID");
+
+    // Find & validate post
+    const post = await Post.findById(postId).select("userId images");
+    if(!post) throw new ApiError(404, "Post not found");
+    if(String(post.userId) !== String(userId)) throw new ApiError(403, "You're not authorized to delete this image");
+
+    // Find image
+    const image = post.images.id(String(imageId));
+    if(!image) throw new ApiError(404, "Image not found");
+
+    // Delete from cloudinary
+    await deleteFromCloudinary(image.publicId, "image");
+
+    // Delete from DB
+    post.images.pull({ _id: imageId });
+    await post.save();
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, image, "Image has been deleted"));
+});
+
+// Delete document
+const deleteDocument = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize IDs
+    const { postId, documentId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+    if(!isValidObjectId(documentId)) throw new ApiError(400, "Invalid Document ID");
+
+    // Find & validate post
+    const post = await Post.findById(postId).select("userId documents");
+    if(!post) throw new ApiError(404, "Post not found");
+    if(String(post.userId) !== String(userId)) throw new ApiError(403, "You're not authorized to delete this document");
+
+    // Find document
+    const document = post.documents.id(String(documentId));
+    if(!document) throw new ApiError(404, "Document not found");
+
+    // Delete from cloudinary
+    await deleteFromCloudinary(document.publicId, "image");
+
+    // Delete from DB
+    post.documents.pull({ _id: documentId });
+    await post.save();
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, document, "Document has been deleted"));
+});
+
+export { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument };
