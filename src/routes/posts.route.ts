@@ -3,6 +3,7 @@ import { authentication } from "../middlewares/auth.middleware";
 import upload from "../middlewares/multer.middleware";
 import { createPost, fetchPosts, viewPost, updatePost, deletePost, 
 deleteImage, deleteDocument, unlikePost, likePost } from "../controllers/posts.controller";
+import { expressRateLimit } from "../middlewares/rateLimit.middleware";
 
 // Router instance
 const postRouter = Router();
@@ -28,6 +29,6 @@ postRouter.route("/:postId/image/:imageId").delete(deleteImage);
 postRouter.route("/:postId/document/:documentId").delete(deleteDocument);
 
 // Like or unlike post
-postRouter.route("/:postId/like").post(unlikePost, likePost);
+postRouter.route("/:postId/like").post(expressRateLimit(1, 10), unlikePost, likePost);
 
 export default postRouter;
