@@ -8,6 +8,7 @@ import { uploadToCloudinary, deleteFromCloudinary, deleteMultipleFromCloudinary 
 import { toObjectId } from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
+import Like from "../models/likes.model";
 
 // Create post
 const createPost = asyncHandler(async (request, response) => {
@@ -277,4 +278,45 @@ const deleteDocument = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, document, "Document has been deleted"));
 });
 
-export { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument };
+// Unlike post
+const unlikePost = asyncHandler(async (request, response, next) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Find like & likes count
+    const [like, likesCount] = await Promise.all([
+        Like.findOne({ userId, postId: String(postId) }),
+        Like.countDocuments({ postId: String(postId) })
+    ]);
+    if(!like)
+    {
+        // Pass to like controller
+        request.body = { userId, postId, likesCount };
+        return next();
+    }
+
+    // Delete from DB
+    await Like.findOneAndDelete({ userId, postId: String(postId) });
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { likesCount: likesCount - 1 }, "Post has been unliked"));
+});
+
+// Like post
+const likePost = asyncHandler(async (request, response) => {
+    // Get metadata
+    const { userId, postId, likesCount } = request.body as { userId: string; postId: string; likesCount: number; };
+
+    // Save in DB
+    const like = await Like.create({ userId, postId });
+    if(!like) throw new ApiError(500, "Failed to like a post. Please try again later.");
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { likesCount: likesCount + 1 }, "Post has been liked"));
+});
+
+export { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument, 
+unlikePost, likePost };
