@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { authentication } from "../middlewares/auth.middleware";
 import upload from "../middlewares/multer.middleware";
-import { createPost, fetchPosts, viewPost, updatePost, deletePost, 
-deleteImage, deleteDocument, unlikePost, likePost } from "../controllers/posts.controller";
+import { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument, 
+unlikePost, likePost, fetchLikes } from "../controllers/posts.controller";
 import { expressRateLimit } from "../middlewares/rateLimit.middleware";
 
 // Router instance
@@ -28,7 +28,9 @@ postRouter.route("/:postId/image/:imageId").delete(deleteImage);
 // Delete document
 postRouter.route("/:postId/document/:documentId").delete(deleteDocument);
 
-// Like or unlike post
-postRouter.route("/:postId/like").post(expressRateLimit(1, 10), unlikePost, likePost);
+// Like or unlike post, Fetch likes for a post
+postRouter.route("/:postId/like")
+.post(expressRateLimit(1, 10), unlikePost, likePost)
+.get(fetchLikes);
 
 export default postRouter;

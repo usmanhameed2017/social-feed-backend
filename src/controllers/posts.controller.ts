@@ -318,5 +318,41 @@ const likePost = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, { likesCount: likesCount + 1 }, "Post has been liked"));
 });
 
+// Fetch likes
+const fetchLikes = asyncHandler(async (request, response) => {
+    const { page = 1, limit = 10 } = request.query;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Fetch
+    const likes = await Like.aggregatePaginate([
+        // Match
+        { $match: { postId: toObjectId(String(postId)) } },
+
+        // Lookup users
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "user",
+                pipeline: [{ $project: { fullName: 1 } }]
+            }
+        },
+        { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+
+        // Sort
+        { $sort: { createdAt: -1 } },
+
+        // Projection
+        { $project: { _id: 0, userId: "$user._id", fullName: "$user.fullName" } }
+    ], { page: Number(page), limit: Number(limit) });
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, likes, "Post likes have been fetched"));    
+});
+
 export { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument, 
-unlikePost, likePost };
+unlikePost, likePost, fetchLikes };
