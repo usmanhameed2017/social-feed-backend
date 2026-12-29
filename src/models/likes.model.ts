@@ -14,6 +14,7 @@ likeSchema.plugin(aggregatePaginate);
 
 // Add compound index
 likeSchema.index({ userId: 1, postId: 1 }, { unique: true });
+likeSchema.index({ postId: 1 });
 
 // Model
 const Like = model<LikesInterface, AggregatePaginateModel<LikesInterface>>("Like", likeSchema);
