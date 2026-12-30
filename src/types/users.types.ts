@@ -1,13 +1,12 @@
 import type { JwtPayload } from "jsonwebtoken";
-import type { ObjectId } from "mongoose";
 
 // User interface
 interface UserInterface {
-    readonly _id: ObjectId;
     fullName: string;
     age: number;
     email: string;
     password: string;
+    confirmPassword: string;
     status: "pending" | "active" | "suspended";
     refreshToken: string;
 
@@ -19,7 +18,10 @@ interface UserInterface {
 
     // Match refresh token
     matchRefreshToken(refreshToken: string): Promise<boolean>;
-}
+};
+
+// User signup type
+type UserSignup = Pick<UserInterface, "fullName" | "email" | "age" | "password" | "confirmPassword">;
 
 // User token payload
 type UserTokenPayload = {
@@ -30,4 +32,4 @@ type UserTokenPayload = {
 // Combine token claims with JWT payload type
 type UserJwtPayload = JwtPayload & UserTokenPayload;
 
-export type { UserInterface, UserTokenPayload, UserJwtPayload };
+export type { UserInterface, UserSignup, UserTokenPayload, UserJwtPayload };

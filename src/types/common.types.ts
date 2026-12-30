@@ -23,4 +23,10 @@ type RedisConfigOptions = {
     password: string;
 };
 
-export type { CookieName, CookieLabelNames, ExpressRateLimitRequest, RedisConfigOptions };
+// Media file type
+type MediaFile = {
+    url: string;
+    publicId: string;
+};
+
+export type { CookieName, CookieLabelNames, ExpressRateLimitRequest, RedisConfigOptions, MediaFile };

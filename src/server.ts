@@ -4,6 +4,7 @@ import startApp from "./app";
 import connectDB from "./database/connection";
 import cluster from "cluster";
 import { cpus } from "os";
+import initializeWorkers from "./workers";
 
 // Start server
 (async () => {
@@ -32,8 +33,11 @@ import { cpus } from "os";
             // Connect database
             await connectDB();
 
+            // Initialize workers
+            await initializeWorkers();
+
             // Start app
-            await startApp();
+            startApp();
         }
     }
     catch(error)

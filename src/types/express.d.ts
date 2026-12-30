@@ -1,5 +1,6 @@
-import type { UserJwtPayload, AdminJwtPayload } from "./auth.types";
 import type { ExpressRateLimitRequest } from "./common.types";
+import { UserJwtPayload } from "./users.types";
+import { AdminJwtPayload } from "./admin.types";
 
 declare global {
     namespace Express {

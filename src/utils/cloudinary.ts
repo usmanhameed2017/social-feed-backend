@@ -15,7 +15,7 @@ cloudinary.config(cloudinaryConfigOptions);
 const uploadToCloudinary = async (imageBuffer: Buffer) => {   
     // Parameters for upload options
     const paramters: UploadApiOptions = {
-        folder: "nano_banana_generations", 
+        folder: "social-feed/posts", 
         resource_type: "image"
     };
 
@@ -31,4 +31,26 @@ const uploadToCloudinary = async (imageBuffer: Buffer) => {
     return uploadResult;
 };
 
-export { uploadToCloudinary };
+// Delete from cloudinary
+const deleteFromCloudinary = async (publicId: string, resource_type: "image" | "raw" | "video") => {
+    // Delete promise
+    const deleteResult = await cloudinary.uploader.destroy(publicId, { resource_type });
+
+    // Validate
+    if(deleteResult.result !== "ok") throw new Error("Failed to delete file from cloudinary");
+    return deleteResult;
+};
+
+// Delete multiple files from cloudinary
+const deleteMultipleFromCloudinary = async (publicIds: string[], resource_type: "image" | "raw" | "video") => {
+    // Delete files
+    if(publicIds.length)
+    {
+        const deleteResult = await cloudinary.api.delete_resources(publicIds, { resource_type });
+        if(deleteResult.partial) throw new Error("Failed to delete some files from cloudinary");
+        return deleteResult;
+    }
+    return;
+};
+
+export { uploadToCloudinary, deleteFromCloudinary, deleteMultipleFromCloudinary };
