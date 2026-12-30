@@ -6,7 +6,7 @@ import aggregatePaginate from "mongoose-aggregate-paginate-v2";
 const commentSchema = new Schema<CommentsInterface>({
     // References
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    postId: { type: Schema.Types.ObjectId, ref: "Post", required: true },
+    postId: { type: Schema.Types.ObjectId, ref: "Post", required: true, index: true },
 
     // Content metadata
     content: { type: String, trim: true, required: true },
@@ -15,10 +15,6 @@ const commentSchema = new Schema<CommentsInterface>({
 
 // Add pagination plugin
 commentSchema.plugin(aggregatePaginate);
-
-// Add compound index
-commentSchema.index({ userId: 1, postId: 1 }, { unique: true });
-commentSchema.index({ postId: 1 });
 
 // Model
 const Comment = model<CommentsInterface, AggregatePaginateModel<CommentsInterface>>("Comment", commentSchema);
