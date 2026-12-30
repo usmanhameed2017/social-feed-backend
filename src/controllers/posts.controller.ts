@@ -1,4 +1,4 @@
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import Post from "../models/posts.model";
 import type { MediaFile } from "../types/common.types";
 import ApiError from "../utils/ApiError";
@@ -9,6 +9,8 @@ import { toObjectId } from "../utils/createObjectId";
 import validatePayload from "../utils/validatePayload";
 import { createPostValidator } from "../validators/post.validator";
 import Like from "../models/likes.model";
+import { addCommentValidator } from "../validators/comments.validator";
+import Comment from "../models/comments.model";
 
 // Create post
 const createPost = asyncHandler(async (request, response) => {
@@ -213,8 +215,8 @@ const deletePost = asyncHandler(async (request, response) => {
     const publicIds = [...post.images.map(image => image.publicId), ...post.documents.map(document => document.publicId)];
     await deleteMultipleFromCloudinary(publicIds, "image");
 
-    // Delete
-    await post.deleteOne();
+    // Delete from DB
+    await Post.findByIdAndDelete(postId);
 
     // Response
     return response.status(200).json(new ApiResponse(200, { _id: postId, text: post.text }, "Post has been deleted"));
@@ -354,5 +356,129 @@ const fetchLikes = asyncHandler(async (request, response) => {
     return response.status(200).json(new ApiResponse(200, likes, "Post likes have been fetched"));    
 });
 
+// Add comment
+const addComment = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Sanitize payload
+    const { content } = validatePayload(addCommentValidator, request.body);
+
+    // Find post
+    const post = await Post.findById(postId).select("_id").lean();
+    if(!post) throw new ApiError(404, "Post not found");
+
+    // Save in DB
+    const comment = await Comment.create({ userId, postId: String(postId), content });
+    if(!comment) throw new ApiError(500, "Failed to add comment. Please try again later.");
+
+    // Response
+    return response.status(201).json(new ApiResponse(201, { _id: comment._id, comment: content }, "Comment has been added"));
+});
+
+// Fetch comments
+const fetchComments = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+    const { page = 1, limit = 10 } = request.query;
+
+    // Sanitize ID
+    const { postId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+
+    // Fetch
+    const comments = await Comment.aggregatePaginate([
+        // Match
+        { $match: { userId: toObjectId(userId), postId: toObjectId(String(postId)) } },
+
+        // Lookup user
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                "foreignField": "_id",
+                as: "user",
+                pipeline: [{ $project: { fullName: 1 } }]
+            }
+        },
+        { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+
+        // Sort
+        { $sort: { createdAt: -1 } },
+
+        // Projection
+        {
+            $project: {
+                user: 1,
+                content: 1,
+                createdAt: 1,
+                isEdited: 1
+            }
+        }
+    ], { page: Number(page), limit: Number(limit) });
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, comments, "Comments have been fetched"));
+});
+
+// Update comment
+const updateComment = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize ID
+    const { postId, commentId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+    if(!isValidObjectId(commentId)) throw new ApiError(400, "Invalid Comment ID");
+
+    // Sanitize payload
+    const { content } = validatePayload(addCommentValidator, request.body);
+
+    // Find & validate comment
+    const comment = await Comment.findOne({ _id: commentId, postId: String(postId) }).select("userId content isEdited");
+    if(!comment) throw new ApiError(404, "Comment not found");
+
+    // Authorize action
+    if(userId !== String(comment.userId)) throw new ApiError(403, "You're not authorized to update this comment");
+    if(comment.content === content) return response.status(200).json(new ApiResponse(200, { _id: commentId, comment: content }, "No changes were made"));
+
+    // Save in DB
+    comment.content = content;
+    comment.isEdited = true;
+    await comment.save();
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { _id: commentId, comment: content }, "Comment has been updated"));
+});
+
+// Delete comment
+const deleteComment = asyncHandler(async (request, response) => {
+    const { _id: userId } = request.auth.user!;
+
+    // Sanitize ID
+    const { postId, commentId } = request.params;
+    if(!isValidObjectId(postId)) throw new ApiError(400, "Invalid Post ID");
+    if(!isValidObjectId(commentId)) throw new ApiError(400, "Invalid Comment ID");
+
+    // Find & validate comment
+    const comment = await Comment.findOne({ _id: commentId, postId: String(postId) }).select("userId content")
+    .populate<{ postId: { userId: Types.ObjectId; } }>({ path: "postId", select: "userId" });
+    if(!comment) throw new ApiError(404, "Comment not found");
+
+    // Get Author IDs & authorize action
+    const postAuthorId = String(comment.postId.userId);
+    const commentAuthorId = String(comment.userId);
+    const isAuthorized = (userId === postAuthorId) || (userId === commentAuthorId);
+    if(!isAuthorized) throw new ApiError(403, "You're not authorized to delete this comment");
+
+    // Delete from DB
+    const deleteResult = await comment.deleteOne();
+    if(deleteResult.deletedCount !== 1) throw new ApiError(500, "Failed to delete comment");
+
+    // Response
+    return response.status(200).json(new ApiResponse(200, { _id: commentId, comment: comment.content }, "Comment has been deleted"));
+});
+
 export { createPost, fetchPosts, viewPost, updatePost, deletePost, deleteImage, deleteDocument, 
-unlikePost, likePost, fetchLikes };
+unlikePost, likePost, fetchLikes, addComment, fetchComments, updateComment, deleteComment };
